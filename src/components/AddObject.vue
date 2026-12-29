@@ -1,5 +1,6 @@
 <script setup>
-import { Storage } from 'aws-amplify'
+import { uploadData } from 'aws-amplify/storage'
+import { toStoragePath } from '../storage'
 import { infoMessage, errorMessage } from './util/Toast.vue'
 import ProgressBar from './util/ProgressBar.vue'
 </script>
@@ -86,7 +87,7 @@ export default {
 
       folderName = this.path + folderName
 
-      await Storage.put(folderName, null)
+      await uploadData({ path: toStoragePath(folderName), data: '' }).result
       infoMessage(this.$t("message.folder_created"))
       this.$emit('uploaded')
     },
@@ -102,8 +103,8 @@ export default {
       if (selectedFile) {
         this.progress = 0
         this.$refs.progressBar.open();
-        const progressCallback = (progress) => {
-          this.progress = Math.round((progress.loaded / progress.total) * 100)
+        const onProgress = (progress) => {
+          this.progress = Math.round((progress.transferredBytes / progress.totalBytes) * 100)
         }
         const uploadFilename = this.path + selectedFile.name
 
@@ -111,7 +112,15 @@ export default {
         reader.onload = async function (e) {
           const data = new Uint8Array(e.target.result)
 
-          await Storage.put(uploadFilename, data, { progressCallback })
+          await uploadData({
+            path: toStoragePath(uploadFilename),
+            data,
+            options: {
+              onProgress,
+              // 省略すると拡張子から判定され、共有リンクのHTMLやSVGがダウンロードされずにブラウザで開かれる
+              contentType: 'binary/octet-stream'
+            }
+          }).result
           vm.progress = 0
           vm.$refs.progressBar.close();
 

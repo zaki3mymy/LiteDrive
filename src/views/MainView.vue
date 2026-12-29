@@ -1,5 +1,6 @@
 <script setup>
-import { Storage } from 'aws-amplify'
+import { list } from 'aws-amplify/storage'
+import { toObjectKey, toStoragePath } from '../storage'
 import BreadcrumbList from '../components/BreadcrumbList.vue'
 import ListObjects from '../components/ListObjects.vue'
 import AddObject from '../components/AddObject.vue'
@@ -58,27 +59,8 @@ export default {
 
       this.isFetching = true
 
-      let nextToken = undefined
-      let hasNextPage = true
-      let results = []
-      while (hasNextPage) {
-        const config = {
-          // https://docs.amplify.aws/lib/storage/list/q/platform/js/#paginated-file-access
-          pageSize: 'ALL',
-          nextToken: nextToken
-        }
-        const response = await Storage.list(path, config)
-        response.results.forEach((result) => {
-          results.push(result)
-        })
-
-        if (response.hasNextToken) {
-          nextToken = response.nextToken
-        } else {
-          nextToken = undefined
-          hasNextPage = false
-        }
-      }
+      const response = await list({ path: toStoragePath(path), options: { listAll: true } })
+      const results = response.items.map((item) => ({ ...item, key: toObjectKey(item.path) }))
 
       this.path = path
       this.results = results
