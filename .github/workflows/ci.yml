@@ -1,0 +1,43 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+
+      - run: npm ci
+
+      # lintスクリプトは--fix付きのため、自動修正できる違反があっても成功する。
+      # package.jsonのコマンドをここに複製せず、修正による差分の有無で違反を検出する。
+      - name: Lint
+        run: |
+          npm run lint
+          git diff --exit-code
+
+      # 実際のaws-exports.jsはAWS環境の情報を含み、コミットの対象外になっている。
+      # ビルドにはimport先があればよいため、AWSの認証情報をCIに渡さず空の設定で補う。
+      - name: Create placeholder aws-exports.js
+        run: echo 'export default {};' > src/aws-exports.js
+
+      - run: npm run build

@@ -32,6 +32,7 @@ const messages = {
       "file_uploaded": "ファイルをアップロードしました。",
       "deleted_object": "{key} を削除しました。",
       "delete_failed": "削除に失敗しました。",
+      "same_name_folder_exists": "同じ名前のフォルダ {key}/ があるため、{key} を削除できません。先にフォルダを削除してください。",
       "copy_shared_link": "{key} のリンクをコピーしました。",
       "cannot_preview": "プレビューできないファイルです。"
     },
@@ -72,6 +73,7 @@ const messages = {
       "file_uploaded": "File uploaded.",
       "deleted_object": "{key} deleted.",
       "delete_failed": "Failed to delete.",
+      "same_name_folder_exists": "Cannot delete {key} because the folder {key}/ exists. Delete the folder first.",
       "copy_shared_link": "Copied shared link of {key}.",
       "cannot_preview": "Cannot preview this file."
     },
