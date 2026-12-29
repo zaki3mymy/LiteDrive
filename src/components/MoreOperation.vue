@@ -64,7 +64,7 @@ import ProgressBar from './util/ProgressBar.vue'
 </template>
 
 <script>
-import M from 'materialize-css'
+import M from '@materializecss/materialize'
 
 export default {
   props: ['objectKey'],

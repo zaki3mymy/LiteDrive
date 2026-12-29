@@ -12,7 +12,7 @@ import AmplifyVue from '@aws-amplify/ui-vue';
 import '@aws-amplify/ui-vue/styles.css';
 
 // Materialize CCS
-import 'materialize-css/dist/css/materialize.min.css'
+import '@materializecss/materialize/dist/css/materialize.min.css'
 import 'material-icons/iconfont/material-icons.css';
 
 // i18n
