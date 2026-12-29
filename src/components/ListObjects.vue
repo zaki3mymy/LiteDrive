@@ -60,7 +60,7 @@ class S3Object {
     this.key = key
     this.lastModified = lastModified
 
-    let name = ''
+    let name
     if (key.endsWith('/')) {
       // フォルダ
       name = key.split('/').slice(-2)[0] + '/'
