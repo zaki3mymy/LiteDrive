@@ -14,5 +14,9 @@ export default defineConfig([
   {
     files: ['src/**/*.{js,vue}'],
     languageOptions: { globals: globals.browser }
+  },
+  {
+    files: ['e2e/**/*.js', '*.config.js'],
+    languageOptions: { globals: globals.node }
   }
 ])
