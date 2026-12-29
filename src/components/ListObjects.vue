@@ -53,7 +53,7 @@ import MoreOperation from './MoreOperation.vue'
 </template>
 
 <script>
-import M from 'materialize-css'
+import M from '@materializecss/materialize'
 
 class S3Object {
   constructor(key, lastModified) {

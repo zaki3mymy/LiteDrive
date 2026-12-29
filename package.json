@@ -12,11 +12,11 @@
   },
   "dependencies": {
     "@aws-amplify/ui-vue": "^4.4.7",
+    "@materializecss/materialize": "1.1.0",
     "aws-amplify": "^6.22.2",
     "maplibre-gl": "^6.16.0",
     "maplibre-gl-js-amplify": "^5.0.0",
     "material-icons": "^1.13.10",
-    "materialize-css": "^1.0.0-rc.2",
     "moment": "^2.31.0",
     "vue": "^3.5.44",
     "vue-i18n": "^11.4.26",
