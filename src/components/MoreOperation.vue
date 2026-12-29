@@ -1,5 +1,5 @@
 <script setup>
-import { downloadData, getUrl, remove } from 'aws-amplify/storage'
+import { downloadData, getUrl, list, remove } from 'aws-amplify/storage'
 import { toStoragePath } from '../storage'
 import { infoMessage, errorMessage } from './util/Toast.vue'
 import PreLoader from './util/PreLoader.vue'
@@ -125,24 +125,33 @@ export default {
         vm.isLoading = false
       })
     },
-    deleteObject(objectKey) {
-      const vm = this
+    async deleteObject(objectKey) {
+      try {
+        // removeは「ファイル名/」で始まるオブジェクトがあると、ファイルを残してフォルダの中身を消すため、呼び出す前に中止する
+        if (!objectKey.endsWith('/') && (await this.hasSameNameFolder(objectKey))) {
+          errorMessage(this.$t("message.same_name_folder_exists", { key: objectKey }))
+          return
+        }
 
-      // フォルダの中身を消せなくてもremoveは例外を投げないので、onProgressで失敗を受け取る
-      const failed = []
-      const onProgress = (progress) => failed.push(...(progress.failed ?? []))
+        // フォルダの中身を消せなくてもremoveは例外を投げないので、onProgressで失敗を受け取る
+        const failed = []
+        const onProgress = (progress) => failed.push(...(progress.failed ?? []))
+        await remove({ path: toStoragePath(objectKey), options: { onProgress } })
+        if (failed.length > 0) throw new Error(JSON.stringify(failed))
 
-      remove({ path: toStoragePath(objectKey), options: { onProgress } })
-        .then(() => {
-          if (failed.length > 0) throw new Error(JSON.stringify(failed))
-
-          infoMessage(vm.$t("message.deleted_object", { key: objectKey }))
-          vm.$emit('updated')
-        })
-        .catch((err) => {
-          console.error(err)
-          errorMessage(vm.$t("message.delete_failed"))
-        })
+        infoMessage(this.$t("message.deleted_object", { key: objectKey }))
+        this.$emit('updated')
+      } catch (err) {
+        console.error(err)
+        errorMessage(this.$t("message.delete_failed"))
+      }
+    },
+    async hasSameNameFolder(objectKey) {
+      const { items } = await list({
+        path: toStoragePath(`${objectKey}/`),
+        options: { pageSize: 1 }
+      })
+      return items.length > 0
     }
   },
   mounted() {
