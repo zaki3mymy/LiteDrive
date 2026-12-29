@@ -1,5 +1,6 @@
 <script setup>
-import { Storage } from 'aws-amplify'
+import { downloadData, getUrl, remove } from 'aws-amplify/storage'
+import { toStoragePath } from '../storage'
 import { infoMessage, errorMessage } from './util/Toast.vue'
 import PreLoader from './util/PreLoader.vue'
 import ProgressBar from './util/ProgressBar.vue'
@@ -79,47 +80,41 @@ export default {
       this.progress = 0
       this.$refs.progressBar.open();
 
-      const progressCallback = (progress) => {
-        this.progress = Math.round((progress.loaded / progress.total) * 100)
+      const onProgress = (progress) => {
+        this.progress = Math.round((progress.transferredBytes / progress.totalBytes) * 100)
       }
-      Storage.get(objectKey, { download: true, progressCallback }).then(async (result) => {
+      const task = downloadData({ path: toStoragePath(objectKey), options: { onProgress } })
+      task.result.then(async (result) => {
         // ダウンロード処理
-        if (result.Body) {
-          console.debug("result:", result)
-          const typeOfBody = Object.prototype.toString.call(result.Body)
-          console.debug("type:", typeOfBody)
-          // XXX: デプロイするとなぜか ReadableStream になる……
-          const isReadableStream = typeOfBody == "[object ReadableStream]";
-          const blob = isReadableStream ? await new Response(result.Body).blob() : result.Body
+        const blob = await result.body.blob()
 
-          const url = URL.createObjectURL(blob)
-          const a = document.createElement('a')
-          a.href = url
+        const url = URL.createObjectURL(blob)
+        const a = document.createElement('a')
+        a.href = url
 
-          const filename = objectKey.split('/').slice(-1)[0]
-          a.download = filename || 'download'
+        const filename = objectKey.split('/').slice(-1)[0]
+        a.download = filename || 'download'
 
-          const clickHandler = () => {
-            setTimeout(() => {
-              URL.revokeObjectURL(url)
-              a.removeEventListener('click', clickHandler)
+        const clickHandler = () => {
+          setTimeout(() => {
+            URL.revokeObjectURL(url)
+            a.removeEventListener('click', clickHandler)
 
-              // close progressbar
-              this.progress = 0
-              this.$refs.progressBar.close();
-            }, 150)
-          }
-          a.addEventListener('click', clickHandler, false)
-          a.click()
+            // close progressbar
+            this.progress = 0
+            this.$refs.progressBar.close();
+          }, 150)
         }
+        a.addEventListener('click', clickHandler, false)
+        a.click()
       })
     },
     copyUrl(objectKey) {
       const vm = this
       vm.isLoading = true
-      Storage.get(objectKey).then((result) => {
+      getUrl({ path: toStoragePath(objectKey) }).then((result) => {
         const elem = document.getElementById(`copy-link-value-${objectKey}`)
-        elem.value = result
+        elem.value = result.url.toString()
         elem.addEventListener("click", () => {
           elem.focus()
           elem.select()
@@ -133,32 +128,20 @@ export default {
     deleteObject(objectKey) {
       const vm = this
 
-      const deleteObjectKey = () => {
-        Storage.remove(objectKey)
-          .then(() => {
-            infoMessage(vm.$t("message.deleted_object", { key: objectKey }))
-            vm.$emit('updated')
-          })
-          .catch((err) => {
-            console.error(err)
-            errorMessage(vm.$t("message.delete_failed"))
-          })
-      }
-      // 先に子オブジェクトを全て削除する
-      const config = {
-        pageSize: 'ALL'
-      }
-      Storage.list(objectKey, config)
-        .then((response) => {
-          // 子オブジェクトを全て削除する
-          response.results.forEach((res) => {
-            Storage.remove(res.key)
-              .catch((err) => {
-                console.error(err)
-              })
-          })
-          // 該当オブジェクトを削除する
-          deleteObjectKey()
+      // フォルダの中身を消せなくてもremoveは例外を投げないので、onProgressで失敗を受け取る
+      const failed = []
+      const onProgress = (progress) => failed.push(...(progress.failed ?? []))
+
+      remove({ path: toStoragePath(objectKey), options: { onProgress } })
+        .then(() => {
+          if (failed.length > 0) throw new Error(JSON.stringify(failed))
+
+          infoMessage(vm.$t("message.deleted_object", { key: objectKey }))
+          vm.$emit('updated')
+        })
+        .catch((err) => {
+          console.error(err)
+          errorMessage(vm.$t("message.delete_failed"))
         })
     }
   },
