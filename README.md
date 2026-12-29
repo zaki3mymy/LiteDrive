@@ -57,6 +57,16 @@ npm run dev
 Then, click the add icon at the bottom right and create a folder or upload a file. After that, you can operate it intuitively!
 
 
+## E2E test
+
+The tests run the production build in Chromium. Requests to Cognito and S3 are answered by an in-memory fake, so no AWS account is needed.
+
+```
+npx playwright install chromium
+npm run test:e2e
+```
+
+
 ## Deployment
 
 If you want to deploy as a production environment, execute the following command.

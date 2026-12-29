@@ -11,6 +11,9 @@ node_modules
 .DS_Store
 dist
 dist-ssr
+dist-e2e
+test-results
+playwright-report
 coverage
 *.local
 
