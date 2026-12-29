@@ -1,5 +1,6 @@
 <script setup>
-import { Storage } from 'aws-amplify'
+import { getUrl } from 'aws-amplify/storage'
+import { toStoragePath } from '../storage'
 import PreLoader from '../components/util/PreLoader.vue'
 </script>
 
@@ -64,9 +65,9 @@ export default {
   methods: {
     preview(objectKey) {
       const key = objectKey.startsWith('/') ? objectKey.slice(1) : objectKey
-      Storage.get(key, { download: false })
+      getUrl({ path: toStoragePath(key) })
         .then((result) => {
-          this.objectSrc = result
+          this.objectSrc = result.url.toString()
         })
         .catch((err) => {
           console.error(err)
