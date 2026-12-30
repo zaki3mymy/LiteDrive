@@ -129,3 +129,64 @@ test('フォルダを削除すると、中のファイルも削除される', as
   await expect(fileLink(page, 'keep.txt')).toBeVisible()
   expect(aws.keys()).toEqual(['keep.txt'])
 })
+
+test('フォルダを作成すると、今いる階層に保存され、一覧に表示される', async ({ page, aws }) => {
+  aws.putObject('docs/')
+
+  await signIn(page)
+  await fileLink(page, 'docs/').click()
+  await expect(fileLink(page, 'docs/')).toBeHidden()
+  await page.locator('.fixed-action-btn').hover()
+  await page.getByText('create_new_folder', { exact: true }).click()
+  await page.getByLabel('フォルダ名').fill('資料 2026')
+  await page.getByRole('button', { name: 'Create!' }).click()
+
+  await expect(page.getByText('フォルダを作成しました。')).toBeVisible()
+  await expect(fileLink(page, '資料 2026/')).toBeVisible()
+  expect(aws.keys()).toEqual(['docs/', 'docs/資料 2026/'])
+})
+
+test('共有リンクをコピーすると、ファイルを取得できる署名付きURLが得られる', async ({
+  page,
+  context,
+  aws
+}) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write'])
+  aws.putObject('資料 1.txt', 'shared content')
+
+  await signIn(page)
+  const row = await openMenu(page, '資料 1.txt')
+  await row.getByText('copy link').click()
+  const linkInput = row.getByRole('textbox')
+  await expect(linkInput).toHaveValue(/^https:/)
+  await linkInput.click()
+  await expect(page.getByText('Copied!')).toBeVisible()
+
+  const link = await page.evaluate(() => navigator.clipboard.readText())
+  expect(new URL(link).searchParams.get('X-Amz-Signature')).toBeTruthy()
+  expect(await page.evaluate(async (url) => (await fetch(url)).text(), link)).toBe('shared content')
+})
+
+test('テキストファイルを開くと、内容がプレビューに表示される', async ({ page, aws }) => {
+  aws.putObject('docs/')
+  aws.putObject('docs/資料 1.txt', '1行目\n2行目')
+
+  await signIn(page)
+  await fileLink(page, 'docs/').click()
+  await fileLink(page, '資料 1.txt').click()
+
+  await expect(page.getByRole('textbox')).toHaveValue('1行目\n2行目')
+})
+
+test('画像ファイルを開くと、画像がプレビューに表示される', async ({ page, aws }) => {
+  const onePixelPng =
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=='
+  aws.putObject('photo.png', Buffer.from(onePixelPng, 'base64'))
+
+  await signIn(page)
+  await fileLink(page, 'photo.png').click()
+
+  const image = page.getByRole('img')
+  await expect(image).toBeVisible()
+  await expect(image).toHaveJSProperty('naturalWidth', 1)
+})
