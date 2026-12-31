@@ -62,10 +62,8 @@ class S3Object {
 
     let name
     if (key.endsWith('/')) {
-      // フォルダ
       name = key.split('/').slice(-2)[0] + '/'
     } else {
-      // ファイル
       name = key.split('/').slice(-1)[0]
     }
     this.name = name
@@ -138,7 +136,6 @@ export default {
       instances.forEach((instance) => {
         instance.destroy()
       })
-      // 更新
       this.listObjects(this.path, newValue)
     }
   }

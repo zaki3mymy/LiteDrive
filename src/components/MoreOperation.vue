@@ -85,7 +85,6 @@ export default {
       }
       const task = downloadData({ path: toStoragePath(objectKey), options: { onProgress } })
       task.result.then(async (result) => {
-        // ダウンロード処理
         const blob = await result.body.blob()
 
         const url = URL.createObjectURL(blob)
@@ -100,7 +99,6 @@ export default {
             URL.revokeObjectURL(url)
             a.removeEventListener('click', clickHandler)
 
-            // close progressbar
             this.progress = 0
             this.$refs.progressBar.close();
           }, 150)
