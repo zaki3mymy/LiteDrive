@@ -52,7 +52,6 @@ export default {
   },
   methods: {
     async refresh(path){
-      // パスの最初のスラッシュを削除
       if (path.startsWith('/')) path = path.slice(1)
 
       path = decodeURI(path)
@@ -74,7 +73,6 @@ export default {
   },
   watch: {
     $route(to) {
-      // パス変更時のイベント
       if (this.$route.query.preview) {
         this.isPreview = true
       } else {

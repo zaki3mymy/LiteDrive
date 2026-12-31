@@ -92,7 +92,7 @@ export default {
       this.$emit('uploaded')
     },
     fileUpload() {
-      // ファイル選択ダイアログを開く(ファイル選択後 handlerFileChange が呼ばれる)
+      // ファイル選択ダイアログを開く(ファイル選択後 handleFileChange が呼ばれる)
       this.$refs.fileInput.click()
     },
     handleFileChange() {
@@ -126,7 +126,6 @@ export default {
 
           infoMessage(vm.$t("message.file_uploaded"))
 
-          // ファイル選択を初期化する
           document.getElementById('upload_file').value = ''
           vm.$emit('uploaded')
         }
